@@ -1,0 +1,58 @@
+
+<h2>shital Management</h2>
+
+<div>
+  <h3>Add shital</h3>
+
+  <input
+    type="text"
+    placeholder="Employee Name"
+    [(ngModel)]="employee.name"
+  />
+
+  <input
+    type="email"
+    placeholder="Employee Email"
+    [(ngModel)]="employee.email"
+  />
+
+  <input
+    type="text"
+    placeholder="Department"
+    [(ngModel)]="employee.department"
+  />
+
+  <button (click)="addEmployee()">Add Employee</button>
+</div>
+
+<hr>
+
+<h3>Employee List</h3>
+
+<table border="1" cellpadding="10">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Name</th>
+      <th>Email</th>
+      <th>Department</th>
+      <th>Action</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    @for (emp of employees; track emp.id) {
+      <tr>
+        <td>{{ emp.id }}</td>
+        <td>{{ emp.name }}</td>
+        <td>{{ emp.email }}</td>
+        <td>{{ emp.department }}</td>
+        <td>
+          <button (click)="deleteEmployee(emp.id)">
+            Delete
+          </button>
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>
