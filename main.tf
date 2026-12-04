@@ -18,7 +18,7 @@ output "frontend_bucket_name" {
   value       = aws_s3_bucket.frontend.bucket
 }
 resource "aws_s3_bucket" "frontend" {
-  bucket = "ajay-angular-frontend-2026-demo"
+  bucket = "ajay-angular-frontend-2026-demo2"
 }
 
 resource "aws_s3_bucket_public_access_block" "frontend" {
