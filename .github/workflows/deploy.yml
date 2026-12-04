@@ -1,1 +1,110 @@
 
+
+name: Terraform and Angular Deployment
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Infrastructure and Angular Deployment
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # 1. Checkout code
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # 2. Configure AWS credentials
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      # 3. Verify AWS identity
+      - name: Verify AWS Identity
+        run: aws sts get-caller-identity
+
+      # 4. Install Terraform
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      # 5. Terraform initialization
+      - name: Terraform Init
+        run: terraform init
+
+      # 6. Terraform validation
+      - name: Terraform Validate
+        run: terraform validate
+
+      # 7. Terraform plan
+      - name: Terraform Plan
+        run: terraform plan -out=tfplan
+
+      # 8. Create infrastructure
+      - name: Terraform Apply
+        run: terraform apply -auto-approve tfplan
+
+      # 9. Get S3 bucket name from Terraform
+      - name: Get S3 Bucket Name
+        run: |
+          S3_BUCKET=$(terraform output -raw frontend_bucket_name)
+          echo "S3_BUCKET_NAME=$S3_BUCKET" >> "$GITHUB_ENV"
+
+      # 10. Install Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # 11. Install Angular dependencies
+      - name: Install Dependencies
+        working-directory: frontend
+        run: npm ci
+
+      # 12. Build Angular
+      - name: Build Angular
+        working-directory: frontend
+        run: npm run build -- --configuration production
+
+      # 13. Find Angular build directory
+      - name: Prepare Angular Build
+        run: |
+          INDEX_FILE=$(find frontend/dist \
+            -type f -name index.html -print -quit)
+
+          if [ -z "$INDEX_FILE" ]; then
+            echo "Angular index.html not found"
+            exit 1
+          fi
+
+          BUILD_DIR=$(dirname "$INDEX_FILE")
+
+          echo "ANGULAR_BUILD_DIR=$BUILD_DIR" >> "$GITHUB_ENV"
+
+          echo "Angular build directory: $BUILD_DIR"
+
+      # 14. Upload Angular files to S3
+      - name: Deploy Angular to S3
+        run: |
+          aws s3 sync "$ANGULAR_BUILD_DIR/" \
+            "s3://$S3_BUCKET_NAME/" \
+            --delete
+
+      # 15. Deployment complete
+      - name: Deployment Complete
+        run: |
+          echo "Angular deployment successful"
+          echo "S3 Bucket: $S3_BUCKET_NAME"
